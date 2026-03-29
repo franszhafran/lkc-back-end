@@ -1,0 +1,126 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: lkc-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lkc_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lkc_password}
+      POSTGRES_DB: ${POSTGRES_DB:-lkc_db}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - ${POSTGRES_VOLUME:-postgres_data}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lkc_user} -d ${POSTGRES_DB:-lkc_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ${NETWORK_NAME:-lkc-network}
+    restart: unless-stopped
+
+  # Redis Cache (single node)
+  redis:
+    image: redis:7-alpine
+    container_name: lkc-redis
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    command: redis-server --appendonly yes ${REDIS_PASSWORD:+--requirepass ${REDIS_PASSWORD}}
+    volumes:
+      - ${REDIS_VOLUME:-redis_data}:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ${NETWORK_NAME:-lkc-network}
+    restart: unless-stopped
+
+  # RabbitMQ Message Queue
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: lkc-rabbitmq
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"       # AMQP port
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672" # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    volumes:
+      - ${RABBITMQ_VOLUME:-rabbitmq_data}:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ${NETWORK_NAME:-lkc-network}
+    restart: unless-stopped
+
+  # SFTP Server for file storage
+  sftp:
+    image: atmoz/sftp:latest
+    container_name: lkc-sftp
+    ports:
+      - "${SFTP_PORT:-2222}:22"
+    volumes:
+      - ${SFTP_VOLUME:-sftp_data}:/home/lkcuser/uploads
+      - sftp_keys:/etc/ssh
+    entrypoint: /bin/bash -c "/entrypoint lkcuser:lkcpassword:1001:1001 & sleep 2 && chown 0:0 /home/lkcuser && chmod 755 /home/lkcuser && chown -R 1001:1001 /home/lkcuser/uploads && chmod 755 /home/lkcuser/uploads && wait"
+    networks:
+      - ${NETWORK_NAME:-lkc-network}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "ls", "-la", "/home/lkcuser/uploads"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Jaeger for OpenTelemetry tracing
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: lkc-jaeger
+    environment:
+      COLLECTOR_OTLP_ENABLED: true
+    ports:
+      - "${JAEGER_UI_PORT:-16686}:16686"           # Jaeger UI
+      - "${JAEGER_OTLP_GRPC_PORT:-4317}:4317"      # OTLP gRPC
+      - "${JAEGER_OTLP_HTTP_PORT:-4318}:4318"      # OTLP HTTP
+    networks:
+      - ${NETWORK_NAME:-lkc-network}
+    restart: unless-stopped
+
+  # Adminer (Database management UI)
+  adminer:
+    image: adminer:latest
+    container_name: lkc-adminer
+    ports:
+      - "${ADMINER_PORT:-8081}:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: ${ADMINER_DEFAULT_SERVER:-postgres}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - ${NETWORK_NAME:-lkc-network}
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  sftp_data:
+    driver: local
+  rabbitmq_data:
+    driver: local
+  sftp_keys:
+    driver: local
+
+networks:
+  lkc-network:
+    driver: bridge

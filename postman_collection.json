@@ -1,0 +1,1162 @@
+{
+  "info": {
+    "_postman_id": "lkc-backend-api-collection",
+    "name": "LKC Backend API",
+    "description": "Learning/Knowledge Center (LKC) Backend API - A comprehensive knowledge management system with document processing, RAG capabilities, and AI-powered chat.\n\n**Authentication:** JWT-based authentication via GoAuthentik SSO\n**Base URL:** http://localhost:8080/api/v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "api_base",
+      "value": "{{base_url}}/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "file_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "document_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "chat_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "message_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "role_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "task_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "chat_session_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "service_auth_key",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Dev Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.success && response.token) {",
+                  "        pm.collectionVariables.set('jwt_token', response.token);",
+                  "        pm.collectionVariables.set('user_id', response.user.id);",
+                  "        console.log('JWT token saved:', response.token);",
+                  "        console.log('User ID saved:', response.user.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@dev.local\",\n  \"name\": \"Admin User\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Development login endpoint (no GoAuthentik required). Creates user if doesn't exist.\n\n**Default Seeded User:**\n- Email: admin@dev.local\n- Name: Admin User\n- Role: admin\n\n**Response includes:**\n- JWT token (auto-saved to collection variable)\n- User profile information\n\nUse this token for all authenticated API calls by including it in the Authorization header as Bearer token."
+          }
+        }
+      ],
+      "description": "Authentication endpoints for development (no GoAuthentik required)"
+    },
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Health check endpoint (no authentication required)"
+          }
+        },
+        {
+          "name": "Version Info",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/version",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "version"
+              ]
+            },
+            "description": "Get API version information (no authentication required)"
+          }
+        },
+        {
+          "name": "Metrics (Prometheus)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_base}}/metrics",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "metrics"
+              ]
+            },
+            "description": "Prometheus metrics endpoint (admin only)"
+          }
+        }
+      ],
+      "description": "System health and monitoring endpoints"
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Get Current User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('user_id', response.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_base}}/users/me",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "description": "Get current authenticated user's profile"
+          }
+        },
+        {
+          "name": "Update Current User",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Smith\",\n  \"avatar_url\": \"https://cdn.example.com/avatars/newavatar.jpg\"\n}"
+            },
+            "url": {
+              "raw": "{{api_base}}/users/me",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "description": "Update current user's profile"
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_base}}/users/:id",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "users",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{user_id}}",
+                  "description": "User UUID"
+                }
+              ]
+            },
+            "description": "Get user by ID (admin only)"
+          }
+        },
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_base}}/users?page=1&limit=20",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number"
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page"
+                },
+                {
+                  "key": "role",
+                  "value": "",
+                  "description": "Filter by role",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "Search by name or email",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List all users with pagination (admin only)"
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{api_base}}/users/:id",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "users",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{user_id}}",
+                  "description": "User UUID"
+                }
+              ]
+            },
+            "description": "Soft delete user (admin only)"
+          }
+        }
+      ],
+      "description": "User management endpoints"
+    },
+    {
+      "name": "Documents",
+      "item": [
+        {
+          "name": "Create Document (Upload File)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('document_id', response.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "File to upload and create document from"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{api_base}}/documents",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "documents"
+              ]
+            },
+            "description": "Create document by uploading a file. Document is sent for async processing by external AI service for embedding generation."
+          }
+        },
+        {
+          "name": "Upload Public Document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('document_id', response.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{service_auth_key}}",
+                "type": "text",
+                "description": "API Key for external service authentication"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "File to upload as public document"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{api_base}}/documents/public",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "documents",
+                "public"
+              ]
+            },
+            "description": "Upload a public document accessible to all users. Requires X-API-Key header authentication (for external services).\n\n**Authentication:** X-API-Key header (not JWT)\n\n**Key Features:**\n- Document is marked as public (is_public: true)\n- No user association (created_by: null)\n- Accessible to all users in chat queries using public_document_ids\n- Sent for async processing to AI service with is_public=true\n\n**Use Case:**\nExternal services uploading shared knowledge base documents, company documentation, or public reference materials."
+          }
+        },
+        {
+          "name": "Get Document Detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_base}}/documents/:id",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "documents",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{document_id}}",
+                  "description": "Document UUID"
+                }
+              ]
+            },
+            "description": "Get document detail including associated files"
+          }
+        },
+        {
+          "name": "List Documents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_base}}/documents?page=1&limit=20",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "documents"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number"
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page"
+                },
+                {
+                  "key": "created_by",
+                  "value": "",
+                  "description": "Filter by creator user ID",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "description": "Filter by status (processing, ready, failed)",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List documents with filters and pagination"
+          }
+        },
+        {
+          "name": "Get Document Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_base}}/documents/:id/status",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "documents",
+                ":id",
+                "status"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{document_id}}",
+                  "description": "Document UUID"
+                }
+              ]
+            },
+            "description": "Get document processing status (processing, ready, failed)"
+          }
+        },
+        {
+          "name": "Delete Document",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{api_base}}/documents/:id",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "documents",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{document_id}}",
+                  "description": "Document UUID"
+                }
+              ]
+            },
+            "description": "Delete document"
+          }
+        }
+      ],
+      "description": "Document management endpoints. Documents are processed asynchronously via outbox pattern and external AI service for embedding generation and storage in vector database.\n\n**Document Types:**\n- **Private Documents:** User-specific documents created via POST /documents (requires JWT)\n- **Public Documents:** Shared documents created via POST /documents/public (requires X-API-Key)\n\n**Processing Flow:**\n1. Upload → SFTP Storage\n2. Database record created (status: processing)\n3. Outbox message queued\n4. Worker processes → AI service embedding\n5. Status updated to ready/failed\n\n**Features:**\n- Real-time status updates via WebSocket\n- Event history tracking\n- Automatic retry on failure (max 3 attempts)\n- Support for private/public visibility"
+    },
+    {
+      "name": "LLM Chat API",
+      "item": [
+        {
+          "name": "Create LLM Chat Task",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.success && response.data) {",
+                  "        pm.collectionVariables.set('task_id', response.data.task_id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"What is bitcoin?\",\n  \"private_document_ids\": [],\n  \"public_document_ids\": [\"*\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/llm/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "llm",
+                "chat"
+              ]
+            },
+            "description": "Creates an async LLM chat task. No authentication required. Returns a task_id for polling.\n\n**Request:**\n- `query` (string, required): The user's question\n- `private_document_ids` (array, optional): UUIDs of private documents to search\n- `public_document_ids` (array, optional): UUIDs of public documents, or [\"*\"] for all public documents\n\n**Response:**\n- `task_id` (string): UUID to use for polling task status\n\n**Architecture:**\nGo Backend → Python AI Service (port 8266) → RAG + HyDe + LLM + Web Search\n\n**Processing Flow:**\n1. Task created with status 'pending' in database\n2. LLM Worker (polls DB every 5s) picks up task\n3. Worker submits to AI service, gets remote task_id\n4. Worker polls AI service (every 3s, max 2min) until complete\n5. Worker stores result/error in database"
+          }
+        },
+        {
+          "name": "Poll LLM Chat Status",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/llm/chat/status/:task_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "llm",
+                "chat",
+                "status",
+                ":task_id"
+              ],
+              "variable": [
+                {
+                  "key": "task_id",
+                  "value": "{{task_id}}",
+                  "description": "Task UUID from Create LLM Chat Task"
+                }
+              ]
+            },
+            "description": "Polls the status of an LLM chat task. No authentication required.\n\n**Status Values:**\n- `pending`: Task queued, not yet processing\n- `processing`: Worker is calling AI service\n- `completed`: Task finished successfully\n- `error`: Task failed with error\n\n**Response (pending/processing):**\n```json\n{\n  \"success\": true,\n  \"data\": {\n    \"status\": \"pending\"\n  }\n}\n```\n\n**Response (completed):**\n```json\n{\n  \"success\": true,\n  \"data\": {\n    \"status\": \"completed\",\n    \"result\": {\n      \"answer\": \"Bitcoin is...\",\n      \"sources\": [...],\n      \"web_sources\": [...],\n      \"metadata\": {...}\n    }\n  }\n}\n```\n\n**Response (error):**\n```json\n{\n  \"success\": true,\n  \"data\": {\n    \"status\": \"error\",\n    \"error\": \"Failed to process query: connection timeout\"\n  }\n}\n```\n\n**Polling Strategy:**\n- Poll every 1-2 seconds until status is `completed` or `error`\n- Worker processes tasks every 5 seconds\n- LLM requests timeout after 2 minutes"
+          }
+        },
+        {
+          "name": "Create LLM Chat - With Private Documents",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.success && response.data) {",
+                  "        pm.collectionVariables.set('task_id', response.data.task_id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"What are the key points in the technical documentation?\",\n  \"private_document_ids\": [\"{{document_id}}\"],\n  \"public_document_ids\": []\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/llm/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "llm",
+                "chat"
+              ]
+            },
+            "description": "Example: Create LLM chat task with specific private documents.\n\n**Use Case:**\nSearch only in user's private documents without including public knowledge base."
+          }
+        },
+        {
+          "name": "Create LLM Chat - All Public Documents",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.success && response.data) {",
+                  "        pm.collectionVariables.set('task_id', response.data.task_id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"Explain machine learning concepts\",\n  \"public_document_ids\": [\"*\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/llm/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "llm",
+                "chat"
+              ]
+            },
+            "description": "Example: Create LLM chat task searching all public documents.\n\n**Use Case:**\nSearch across entire public knowledge base using [\"*\"] wildcard."
+          }
+        }
+      ],
+      "description": "LLM Chat API endpoints for async RAG-powered chat. No authentication required.\n\n**Architecture:**\n```\nFrontend → Go Backend (8080) → Python AI Service (8266)\n             ↓                        ↓\n        Long Polling            RAG + HyDe + LLM\n     (task_id polling)       (Vector DB + OpenAI)\n```\n\n**Flow:**\n1. POST /llm/chat → Returns task_id\n2. Poll GET /llm/chat/status/:task_id until status is 'completed'\n3. Get result with answer, sources, web_sources, and metadata\n\n**Features:**\n- RAG (Retrieval Augmented Generation) with vector database\n- HyDe (Hypothetical Document Embeddings) for query enhancement\n- Web search fallback when internal sources insufficient\n- Document filtering (private, public, or all)\n- Processing metadata and source attribution\n\n**Implementation Details:**\n- Double-polling architecture: Frontend polls Dashboard API, Dashboard worker polls AI service\n- Configurable polling intervals: Worker DB poll (5s), AI service poll (3s)\n- Timeouts: AI service max wait (120s), individual HTTP requests (30s)\n- Status transitions: pending → processing → completed/error"
+    },
+    {
+      "name": "Chat API (Session-based)",
+      "description": "Session-based chat API with async LLM processing. Complies with chat_flow_and_endpoints.md.\n\n**Architecture:**\n```\nFrontend → POST /api/chat/message → Returns session_id + task_id\n         ↓                          ↓\n    Poll result              Create/load session\n    GET /api/chat/result    Store user message\n         ↓                   Create LLM task\n    Get answer               ↓\n                        Backend worker polls AI service\n                             ↓\n                        Store assistant message\n```\n\n**Flow:**\n1. POST /api/chat/message (with optional session_id)\n2. Poll GET /api/chat/result?task_id=xxx until status='completed'\n3. Frontend displays answer\n4. Repeat from step 1 with same session_id for multi-turn conversation\n\n**Features:**\n- Automatic session creation if no session_id provided\n- Multi-turn conversation with history\n- Task-based async processing\n- Document context support (private/public)\n- Chat history retrieval\n- Session management",
+      "item": [
+        {
+          "name": "Send Chat Message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('chat_session_id', response.session_id);",
+                  "    pm.collectionVariables.set('task_id', response.task_id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"What is machine learning?\",\n  \"public_document_ids\": [\"*\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/chat/message",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat",
+                "message"
+              ]
+            },
+            "description": "Sends a chat message. Creates new session if session_id not provided.\n\n**Request:**\n- `session_id` (UUID, optional): Existing session ID for continuing conversation\n- `query` (string, required): User's message\n- `private_document_ids` (array, optional): UUIDs of private documents\n- `public_document_ids` (array, optional): [\"*\"] for all public docs or specific UUIDs\n\n**Response:**\n- `session_id` (UUID): Existing or newly created session\n- `task_id` (UUID): Task ID for polling result\n\n**Multi-turn conversation:**\nFor follow-up messages, include the `session_id` from previous response."
+          }
+        },
+        {
+          "name": "Send Message (Existing Session)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('task_id', response.task_id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_id\": \"{{chat_session_id}}\",\n  \"query\": \"Can you explain more about supervised learning?\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/chat/message",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat",
+                "message"
+              ]
+            },
+            "description": "Example: Send message to existing session for multi-turn conversation.\n\nUses session_id from previous response to continue the conversation with full chat history."
+          }
+        },
+        {
+          "name": "Poll Chat Result",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/chat/result?task_id={{task_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat",
+                "result"
+              ],
+              "query": [
+                {
+                  "key": "task_id",
+                  "value": "{{task_id}}",
+                  "description": "Task ID from Send Message response"
+                }
+              ]
+            },
+            "description": "Polls for chat task result.\n\n**Response (processing):**\n```json\n{\n  \"status\": \"processing\",\n  \"content\": \"\"\n}\n```\n\n**Response (completed):**\n```json\n{\n  \"status\": \"completed\",\n  \"content\": \"Machine learning is...\"\n}\n```\n\n**Polling strategy:**\n- Poll every 500-1000ms\n- Continue until status is 'completed'\n- Assistant message automatically saved to session when complete"
+          }
+        },
+        {
+          "name": "Get Chat History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/chat/session/:session_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat",
+                "session",
+                ":session_id"
+              ],
+              "variable": [
+                {
+                  "key": "session_id",
+                  "value": "{{chat_session_id}}",
+                  "description": "Session UUID"
+                }
+              ]
+            },
+            "description": "Retrieves full chat history for a session.\n\n**Response:**\n```json\n{\n  \"session_id\": \"uuid\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"What is ML?\",\n      \"created_at\": \"2026-01-19T10:00:00Z\"\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": \"Machine learning is...\",\n      \"created_at\": \"2026-01-19T10:00:03Z\"\n    }\n  ]\n}\n```"
+          }
+        },
+        {
+          "name": "List Chat Sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/chat/sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat",
+                "sessions"
+              ]
+            },
+            "description": "Lists all chat sessions for authenticated user (ChatGPT-style sidebar).\n\n**Response:**\n```json\n[\n  {\n    \"session_id\": \"uuid1\",\n    \"title\": \"Machine learning basics\",\n    \"last_message\": \"Supervised learning involves...\",\n    \"updated_at\": \"2026-01-19T10:15:00Z\"\n  },\n  {\n    \"session_id\": \"uuid2\",\n    \"title\": \"Neural networks\",\n    \"updated_at\": \"2026-01-18T14:30:00Z\"\n  }\n]\n```\n\nSessions ordered by updated_at descending (most recent first)."
+          }
+        },
+        {
+          "name": "Delete Chat Session",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/chat/session/:session_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "chat",
+                "session",
+                ":session_id"
+              ],
+              "variable": [
+                {
+                  "key": "session_id",
+                  "value": "{{chat_session_id}}",
+                  "description": "Session UUID to delete"
+                }
+              ]
+            },
+            "description": "Deletes a chat session and all its messages.\n\nReturns 204 No Content on success."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Roles & Permissions",
+      "item": [
+        {
+          "name": "List Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_base}}/roles?page=1&limit=20",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "roles"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number"
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page"
+                }
+              ]
+            },
+            "description": "List all roles with their permissions"
+          }
+        },
+        {
+          "name": "Create Role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('role_id', response.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Editor\",\n  \"description\": \"Can edit and create documents\",\n  \"permission_ids\": []\n}"
+            },
+            "url": {
+              "raw": "{{api_base}}/roles",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "roles"
+              ]
+            },
+            "description": "Create new role with permissions"
+          }
+        },
+        {
+          "name": "Update Role",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Senior Editor\",\n  \"description\": \"Can edit, create, and delete documents\",\n  \"permission_ids\": []\n}"
+            },
+            "url": {
+              "raw": "{{api_base}}/roles/:id",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "roles",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{role_id}}",
+                  "description": "Role UUID"
+                }
+              ]
+            },
+            "description": "Update role details and permissions"
+          }
+        },
+        {
+          "name": "Delete Role",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{api_base}}/roles/:id",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "roles",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{role_id}}",
+                  "description": "Role UUID"
+                }
+              ]
+            },
+            "description": "Delete role"
+          }
+        },
+        {
+          "name": "List Permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api_base}}/permissions?page=1&limit=50",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "permissions"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number"
+                },
+                {
+                  "key": "limit",
+                  "value": "50",
+                  "description": "Items per page"
+                },
+                {
+                  "key": "category",
+                  "value": "",
+                  "description": "Filter by category (users, documents, chats, files)",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List all available permissions"
+          }
+        },
+        {
+          "name": "Assign Permissions to Role",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permission_ids\": []\n}"
+            },
+            "url": {
+              "raw": "{{api_base}}/roles/:id/permissions",
+              "host": [
+                "{{api_base}}"
+              ],
+              "path": [
+                "roles",
+                ":id",
+                "permissions"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{role_id}}",
+                  "description": "Role UUID"
+                }
+              ]
+            },
+            "description": "Assign permissions to a role"
+          }
+        }
+      ],
+      "description": "Role and permission management endpoints"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ]
+}
